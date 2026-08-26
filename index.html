@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<title>HeatGuard AI</title>
+
+<style>
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f5f5f5;
+  text-align: center;
+}
+
+header {
+  background: linear-gradient(135deg, #ff512f, #f09819);
+  color: white;
+  padding: 30px 15px;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 32px;
+}
+
+.search {
+  margin: 25px;
+}
+
+input {
+  padding: 14px;
+  width: 250px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+}
+
+button {
+  padding: 14px 20px;
+  border: none;
+  border-radius: 8px;
+  background: #ff512f;
+  color: white;
+  cursor: pointer;
+  margin-left: 5px;
+}
+
+button:hover {
+  background: #e63e20;
+}
+
+.dashboard {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 15px;
+  padding: 20px;
+  max-width: 1000px;
+  margin: auto;
+}
+
+.card {
+  background: white;
+  padding: 20px;
+  border-radius: 15px;
+  box-shadow: 0 3px 10px #ccc;
+}
+
+.card h2 {
+  color: #f4511e;
+}
+
+.result {
+  max-width: 700px;
+  margin: 20px auto;
+  padding: 30px;
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 3px 10px #ccc;
+}
+
+#score {
+  font-size: 50px;
+  font-weight: bold;
+  color: #f4511e;
+}
+
+#risk {
+  font-size: 28px;
+}
+
+.tips {
+  max-width: 700px;
+  margin: 20px auto;
+  padding: 25px;
+  background: white;
+  border-radius: 20px;
+  text-align: left;
+}
+
+footer {
+  margin-top: 30px;
+  padding: 20px;
+  background: #222;
+  color: white;
+}
+
+@media(max-width: 700px) {
+
+  .dashboard {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  input {
+    width: 90%;
+    margin-bottom: 10px;
+  }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<h1>🌡️ HeatGuard AI</h1>
+
+<p>
+Extreme Heatwave Early Warning & Human Thermal Stress Index
+</p>
+
+</header>
+
+
+<div class="search">
+
+<input
+  id="city"
+  placeholder="Enter city e.g. Chennai"
+>
+
+<button onclick="getWeather()">
+Check Heat Risk
+</button>
+
+</div>
+
+
+<div class="dashboard">
+
+<div class="card">
+
+<h3>📍 Location</h3>
+
+<h2 id="location">--</h2>
+
+</div>
+
+
+<div class="card">
+
+<h3>🌡️ Temperature</h3>
+
+<h2 id="temp">-- °C</h2>
+
+</div>
+
+
+<div class="card">
+
+<h3>💧 Humidity</h3>
+
+<h2 id="humidity">-- %</h2>
+
+</div>
+
+
+<div class="card">
+
+<h3>💨 Wind Speed</h3>
+
+<h2 id="wind">-- km/h</h2>
+
+</div>
+
+</div>
+
+
+<div class="result">
+
+<h2>Human Thermal Stress Index</h2>
+
+<div id="score">
+-- / 100
+</div>
+
+<h2 id="risk">
+Check your location
+</h2>
+
+<p id="warning"></p>
+
+</div>
+
+
+<div class="tips">
+
+<h2>🛡️ Safety Recommendations</h2>
+
+<ul id="tips">
+
+<li>
+Enter your location to get recommendations.
+</li>
+
+</ul>
+
+</div>
+
+
+<footer>
+
+<p>
+HeatGuard AI | Heatwave Early Warning System
+</p>
+
+</footer>
+
+
+<script>
+
+async function getWeather() {
+
+  let city = document.getElementById("city").value.trim();
+
+  if (city === "") {
+
+    alert("Please enter a city name");
+
+    return;
+
+  }
+
+
+  try {
+
+    // Get latitude and longitude
+
+    let geoResponse = await fetch(
+      "https://geocoding-api.open-meteo.com/v1/search?name="
+      + encodeURIComponent(city)
+      + "&count=1&language=en&format=json"
+    );
+
+
+    let locationData = await geoResponse.json();
+
+
+    if (!locationData.results) {
+
+      alert("City not found. Please try another city.");
+
+      return;
+
+    }
+
+
+    let place = locationData.results[0];
+
+
+    let latitude = place.latitude;
+
+    let longitude = place.longitude;
+
+
+    // Get weather information
+
+    let weatherResponse = await fetch(
+
+      "https://api.open-meteo.com/v1/forecast"
+      + "?latitude=" + latitude
+      + "&longitude=" + longitude
+      + "&current=temperature_2m,relative_humidity_2m,wind_speed_10m"
+
+    );
+
+
+    let weatherData = await weatherResponse.json();
+
+
+    let temperature =
+      weatherData.current.temperature_2m;
+
+    let humidity =
+      weatherData.current.relative_humidity_2m;
+
+    let wind =
+      weatherData.current.wind_speed_10m;
+
+
+    // Display weather
+
+    document.getElementById("location").innerText =
+      place.name;
+
+    document.getElementById("temp").innerText =
+      temperature + " °C";
+
+    document.getElementById("humidity").innerText =
+      humidity + " %";
+
+    document.getElementById("wind").innerText =
+      wind + " km/h";
+
+
+    // Calculate Thermal Stress Index
+
+    let score = 0;
+
+
+    // Temperature points
+
+    if (temperature >= 40) {
+
+      score += 50;
+
+    }
+
+    else if (temperature >= 35) {
+
+      score += 40;
+
+    }
+
+    else if (temperature >= 30) {
+
+      score += 25;
+
+    }
+
+
+    // Humidity points
+
+    if (humidity >= 70) {
+
+      score += 30;
+
+    }
+
+    else if (humidity >= 60) {
+
+      score += 20;
+
+    }
+
+    else if (humidity >= 40) {
+
+      score += 10;
+
+    }
+
+
+    // Wind points
+
+    if (wind < 10) {
+
+      score += 20;
+
+    }
+
+    else if (wind < 20) {
+
+      score += 10;
+
+    }
+
+
+    if (score > 100) {
+
+      score = 100;
+
+    }
+
+
+    // Display score
+
+    document.getElementById("score").innerText =
+      score + " / 100";
+
+
+    let risk;
+
+    let warning;
+
+
+    // Risk classification
+
+    if (score >= 80) {
+
+      risk = "🔴 EXTREME RISK";
+
+      warning =
+        "Extreme heat stress. Avoid prolonged outdoor exposure.";
+
+    }
+
+    else if (score >= 60) {
+
+      risk = "🟠 VERY HIGH RISK";
+
+      warning =
+        "Very high heat stress. Stay cool and hydrated.";
+
+    }
+
+    else if (score >= 40) {
+
+      risk = "🟡 HIGH RISK";
+
+      warning =
+        "High heat stress. Reduce outdoor activity.";
+
+    }
+
+    else if (score >= 20) {
+
+      risk = "🟢 MODERATE RISK";
+
+      warning =
+        "Stay hydrated and monitor heat conditions.";
+
+    }
+
+    else {
+
+      risk = "🟢 LOW RISK";
+
+      warning =
+        "Heat stress risk is currently low.";
+
+    }
+
+
+    document.getElementById("risk").innerText =
+      risk;
+
+    document.getElementById("warning").innerText =
+      warning;
+
+
+    // Safety recommendations
+
+    document.getElementById("tips").innerHTML = `
+
+      <li>💧 Drink water regularly.</li>
+
+      <li>☀️ Avoid direct sunlight during peak heat.</li>
+
+      <li>👕 Wear lightweight clothing.</li>
+
+      <li>🏠 Stay in a cool environment.</li>
+
+      <li>⚠️ Check vulnerable people during extreme heat.</li>
+
+    `;
+
+
+  }
+
+  catch (error) {
+
+    console.log(error);
+
+    alert(
+      "Unable to get weather data. Check your internet connection."
+    );
+
+  }
+
+}
+
+</script>
+
+</body>
+
+</html>
+
